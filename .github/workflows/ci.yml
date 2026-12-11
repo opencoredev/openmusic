@@ -78,6 +78,9 @@ jobs:
           XCODE=/Applications/Xcode_27.app
           [ -d "$XCODE" ] || XCODE=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)
           sudo xcode-select -s "$XCODE"
+          # xcode-select alone does not stick on Instabox macOS; DEVELOPER_DIR wins for later steps.
+          echo "DEVELOPER_DIR=$XCODE/Contents/Developer" >> "$GITHUB_ENV"
+          export DEVELOPER_DIR="$XCODE/Contents/Developer"
           xcodebuild -version
           swift --version
 
