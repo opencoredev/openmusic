@@ -16,7 +16,7 @@ concurrency:
 jobs:
   linux:
     name: Linux (C# core, sync backend, secrets scan)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-24.04' || 'instabox-medium' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,7 +64,7 @@ jobs:
 
   macos:
     name: macOS (swift build, swift test)
-    runs-on: xcode-27
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'xcode-27' || 'instabox-macos-large' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,7 +73,14 @@ jobs:
 
       - name: Select Xcode
         run: |
-          sudo xcode-select -s /Applications/Xcode_27.app   # Xcode 27.0, as on the maintainers' build Mac
+          # Xcode 27, as on the maintainers' build Mac. GitHub's xcode-27 image ships Xcode_27.app,
+          # Instabox macOS ships a point release (Xcode_27.x.app); take whichever is installed.
+          XCODE=/Applications/Xcode_27.app
+          [ -d "$XCODE" ] || XCODE=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          # xcode-select alone does not stick on Instabox macOS; DEVELOPER_DIR wins for later steps.
+          echo "DEVELOPER_DIR=$XCODE/Contents/Developer" >> "$GITHUB_ENV"
+          export DEVELOPER_DIR="$XCODE/Contents/Developer"
           xcodebuild -version
           swift --version
 
