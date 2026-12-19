@@ -1579,6 +1579,22 @@ describe("settings", () => {
     expect(row).toMatchObject({ value: seal(KEY_A, "false"), writeId: "w2", updatedBy: b.deviceId });
   });
 
+  test("writeId retries are scoped to the device even after another edit", async () => {
+    const { t, a, b } = await twoDevices();
+    const args = { token: b.token, key: "k", value: seal(KEY_A, "2"), writeId: "w1" };
+    const first = await t.mutation(api.settings.put, { ...args, token: a.token, value: seal(KEY_A, "1") });
+    vi.advanceTimersByTime(10);
+    const second = await t.mutation(api.settings.put, args);
+    expect(second.updatedAt).toBeGreaterThan(first.updatedAt);
+    const latest = await t.mutation(api.settings.put, { token: a.token, key: "k", value: seal(KEY_A, "3"), writeId: "w2" });
+
+    const retry = await t.mutation(api.settings.put, args);
+    expect(retry.updatedAt).toBe(second.updatedAt);
+    expect(await t.query(api.settings.list, { token: b.token })).toMatchObject([
+      { updatedAt: latest.updatedAt, value: seal(KEY_A, "3"), updatedBy: a.deviceId },
+    ]);
+  });
+
   test("a late retry of an old write can't overwrite a newer write from another device", async () => {
     const { base, t, a, b } = await twoDevices();
     const args = { token: a.token, key: "k", value: seal(KEY_A, "1"), writeId: "a-first" };
