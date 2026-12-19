@@ -59,8 +59,9 @@ export const put = mutation({
       const op = await ctx.db
         .query("settingOps")
         .withIndex("by_library_key_write", (q) => q.eq("libraryId", caller.libraryId).eq("key", args.key).eq("writeId", writeId))
+        .filter((q) => q.eq(q.field("deviceId"), caller.device._id))
         .first();
-      if (op !== null && op.deviceId === caller.device._id) return { updatedAt: op.updatedAt, serverNow: now };
+      if (op !== null) return { updatedAt: op.updatedAt, serverNow: now };
     }
     const existing = await ctx.db
       .query("settings")
